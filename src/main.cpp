@@ -25,6 +25,9 @@ GLuint ibo = 0;
 // Shader Program
 GLuint gGraphicsPipelineShaderProgram = 0;
 
+
+static void ClearAllErrors();
+static bool GLCheckErrorStatus(const char *function, const char *file, int line);
 std::string loadShaderSourceFromFile(const std::string &filePath);
 GLuint compileShader(GLenum type, const std::string &source);
 GLuint createShaderProgram(const std::string &vertexShaderSource, const std::string &fragmentShaderSource);
@@ -47,6 +50,26 @@ int main(int argc, char *argv[])
     CleanupProgram();
     return 0;
 }
+
+void ClearAllErrors()
+{
+    while (glGetError() != GL_NO_ERROR);
+
+}
+
+bool GLCheckErrorStatus(const char *function, const char *file, int line)
+{
+    while (GLenum error = glGetError())
+    {
+        std::cout << "[OpenGL Error] (" << error << "): "
+                  << function << " " << file << ":" << line << std::endl;
+        return true;
+    }
+    return false;
+
+}
+
+#define GLCall(x) ClearAllErrors(); x; GLCheckErrorStatus(#x, __FILE__, __LINE__)
 
 std::string loadShaderSourceFromFile(const std::string &filePath)
 {
@@ -237,7 +260,7 @@ void Draw()
 {
     glBindVertexArray(vao);
     // glDrawArrays(GL_TRIANGLES, 0, 6);
-    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+   glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
     glBindVertexArray(0);
 }
 
