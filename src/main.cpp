@@ -11,14 +11,21 @@ int gScreenHeight = 480;
 SDL_Window *gWindow = nullptr;
 SDL_GLContext gContext = nullptr;
 bool gQuit = false;
+
+// OpenGL related variables
+// Vertex Array Object
 GLuint vao = 0;
-GLuint vbo = 0;
+
+// Vertex Buffer Objects
+GLuint vbo = 0;  // For positions
+
+// Index Buffer Object
+GLuint ibo = 0;
+
+// Shader Program
 GLuint gGraphicsPipelineShaderProgram = 0;
 
-
-
 std::string loadShaderSourceFromFile(const std::string &filePath);
-
 GLuint compileShader(GLenum type, const std::string &source);
 GLuint createShaderProgram(const std::string &vertexShaderSource, const std::string &fragmentShaderSource);
 void CreateGraphicsPipeline();
@@ -34,8 +41,8 @@ void CleanupProgram();
 int main(int argc, char *argv[])
 {
     InitializeProgram();
-    VertexSpecification();      // Added: Create vertex data
-    CreateGraphicsPipeline();   // Added: Create shader pipeline
+    VertexSpecification();
+    CreateGraphicsPipeline();
     MainLoop();
     CleanupProgram();
     return 0;
@@ -43,8 +50,6 @@ int main(int argc, char *argv[])
 
 std::string loadShaderSourceFromFile(const std::string &filePath)
 {
-
-    // read shader code from file line by line
     std::ifstream shaderFile(filePath);
     if (!shaderFile.is_open())
     {
@@ -58,31 +63,16 @@ std::string loadShaderSourceFromFile(const std::string &filePath)
         shaderCode += line + "\n";
     }
     shaderFile.close();
-
     return shaderCode;
 }
 
 GLuint compileShader(GLenum type, const std::string &source)
 {
-    GLuint ShaderObject;
-    if(type == GL_VERTEX_SHADER)
-    {
-        ShaderObject = glCreateShader(GL_VERTEX_SHADER);
-    }
-    else if(type == GL_FRAGMENT_SHADER)
-    {
-        ShaderObject = glCreateShader(GL_FRAGMENT_SHADER);
-    }
-    else
-    {
-        std::cout << "Unknown shader type" << std::endl;
-    }
-
+    GLuint ShaderObject = glCreateShader(type);
     const char *shaderSource = source.c_str();
     glShaderSource(ShaderObject, 1, &shaderSource, nullptr);
     glCompileShader(ShaderObject);
-    
-    // Check compilation status
+
     GLint success;
     glGetShaderiv(ShaderObject, GL_COMPILE_STATUS, &success);
     if (!success)
@@ -91,23 +81,19 @@ GLuint compileShader(GLenum type, const std::string &source)
         glGetShaderInfoLog(ShaderObject, 512, nullptr, infoLog);
         std::cout << "Shader compilation failed: " << infoLog << std::endl;
     }
-    
+
     return ShaderObject;
 }
 
 GLuint createShaderProgram(const std::string &vertexShaderSource, const std::string &fragmentShaderSource)
 {
     GLuint ProgramObject = glCreateProgram();
-
     GLuint myVertexShader = compileShader(GL_VERTEX_SHADER, vertexShaderSource);
     GLuint myFragmentShader = compileShader(GL_FRAGMENT_SHADER, fragmentShaderSource);
-
     glAttachShader(ProgramObject, myVertexShader);
     glAttachShader(ProgramObject, myFragmentShader);
-
     glLinkProgram(ProgramObject);
 
-    // Check linking status
     GLint success;
     glGetProgramiv(ProgramObject, GL_LINK_STATUS, &success);
     if (!success)
@@ -117,19 +103,14 @@ GLuint createShaderProgram(const std::string &vertexShaderSource, const std::str
         std::cout << "Program linking failed: " << infoLog << std::endl;
     }
 
-    // validate program
     glValidateProgram(ProgramObject);
-
-    // Clean up shaders (they're linked into the program now)
     glDeleteShader(myVertexShader);
     glDeleteShader(myFragmentShader);
-
     return ProgramObject;
 }
 
 void CreateGraphicsPipeline()
 {
-    // load shader source code from files
     std::string vertexShaderSource = loadShaderSourceFromFile("shaders/vertex.glsl");
     std::string fragmentShaderSource = loadShaderSourceFromFile("shaders/fragment.glsl");
     gGraphicsPipelineShaderProgram = createShaderProgram(vertexShaderSource, fragmentShaderSource);
@@ -137,44 +118,55 @@ void CreateGraphicsPipeline()
 
 void GetOpenGLVersionInfo()
 {
-    std::cout << "Vendor:   "   << glGetString(GL_VENDOR)                   << std::endl;
-    std::cout << "Renderer: "   << glGetString(GL_RENDERER)                 << std::endl;
-    std::cout << "Version:  "   << glGetString(GL_VERSION)                  << std::endl;
-    std::cout << "GLSL:     "   << glGetString(GL_SHADING_LANGUAGE_VERSION) << std::endl;
+    std::cout << "Vendor:   " << glGetString(GL_VENDOR) << std::endl;
+    std::cout << "Renderer: " << glGetString(GL_RENDERER) << std::endl;
+    std::cout << "Version:  " << glGetString(GL_VERSION) << std::endl;
+    std::cout << "GLSL:     " << glGetString(GL_SHADING_LANGUAGE_VERSION) << std::endl;
 }
 
 void VertexSpecification()
 {
-    // Define the vertex data
-    // lives on the CPU.
-    std::vector<GLfloat> vertexPositions = {
-        // x,    y,    z
-        -0.8f, -0.8f, 0.0f,                   // Bottom-left
-        0.8f , -0.8f, 0.0f,                   // Bottom-right
-        0.0f ,  0.8f, 0.0f                    // Top-center
+    std::vector<GLfloat> vertexData = {
+        // Positions           // Colors
+        -0.5f, -0.5f, 0.0f,    1.0f, 0.0f, 0.0f,  // 0: Bottom-left  (Red)
+         0.5f, -0.5f, 0.0f,    0.0f, 1.0f, 0.0f,  // 1: Bottom-right (Green)
+         0.5f,  0.5f, 0.0f,    0.0f, 0.0f, 1.0f,  // 2: Top-right    (Blue)
+        -0.5f,  0.5f, 0.0f,    0.0f, 0.0f, 1.0f,  // 3: Top-left     (Blue)
     };
 
-    // Create VAO
     glGenVertexArrays(1, &vao);
     glBindVertexArray(vao);
 
-    // Create VBO
+    // --- VBO ---
     glGenBuffers(1, &vbo);
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
     glBufferData(GL_ARRAY_BUFFER,
-                 vertexPositions.size() * sizeof(GLfloat),
-                 vertexPositions.data(),
+                 vertexData.size() * sizeof(GLfloat),
+                 vertexData.data(),
                  GL_STATIC_DRAW);
+
+    // --- IBO (FIXED ORDER!) ---
+    const std::vector<GLuint> indexData = {0, 1, 2,  2, 3, 0};
+
+    glGenBuffers(1, &ibo);                    // Generate first
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo); // Bind it
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER,
+                 indexData.size() * sizeof(GLuint),
+                 indexData.data(),
+                 GL_STATIC_DRAW);
+
+    // --- Vertex Attributes ---
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, (void *)0);
-    
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(GLfloat), (void*)0);
+
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(GLfloat), (void*)(3 * sizeof(GLfloat)));
+
     glBindVertexArray(0);
-    glDisableVertexAttribArray(0);
 }
 
 void InitializeProgram()
 {
-    // Initialize SDL
     if (SDL_Init(SDL_INIT_VIDEO) < 0)
     {
         std::cout << "SDL could not initialize! SDL_Error: "
@@ -182,14 +174,12 @@ void InitializeProgram()
         exit(1);
     }
 
-    // Use OpenGL 4.1 core profile
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
 
-    // Create window
     gWindow = SDL_CreateWindow("SDL Tutorial",
                                50,
                                50,
@@ -203,7 +193,6 @@ void InitializeProgram()
         exit(1);
     }
 
-    // Create context
     gContext = SDL_GL_CreateContext(gWindow);
     if (gContext == nullptr)
     {
@@ -212,7 +201,6 @@ void InitializeProgram()
         exit(1);
     }
 
-    // Initialize GLAD
     if (!gladLoadGLLoader((GLADloadproc)SDL_GL_GetProcAddress))
     {
         std::cout << "Failed to initialize GLAD" << std::endl;
@@ -239,18 +227,18 @@ void PreDraw()
 {
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
-    glViewport(0, 0, gScreenWidth, gScreenHeight);  // Fixed: Start at (0,0)
-    glClearColor(1.0f, 1.0f, 0.0f, 5.0f);           // Fixed: Alpha to 5.0
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);                   // Added: Actually clear the buffer
-
+    glViewport(0, 0, gScreenWidth, gScreenHeight);
+    glClearColor(1.0f, 1.0f, 0.0f, 0.0f);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glUseProgram(gGraphicsPipelineShaderProgram);
 }
 
 void Draw()
 {
     glBindVertexArray(vao);
-    glBindBuffer(GL_ARRAY_BUFFER, vbo);
-    glDrawArrays(GL_TRIANGLES, 0, 3);
+    // glDrawArrays(GL_TRIANGLES, 0, 6);
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+    glBindVertexArray(0);
 }
 
 void MainLoop()
@@ -266,11 +254,9 @@ void MainLoop()
 
 void CleanupProgram()
 {
-    // Clean up OpenGL resources
     glDeleteVertexArrays(1, &vao);
     glDeleteBuffers(1, &vbo);
     glDeleteProgram(gGraphicsPipelineShaderProgram);
-    
     SDL_GL_DeleteContext(gContext);
     SDL_DestroyWindow(gWindow);
     SDL_Quit();
