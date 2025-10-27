@@ -1,6 +1,7 @@
 #version 410 core
-out vec4 color;
+in vec3 vertexColor;    // Receive color from vertex shader
+out vec4 color;         // Output color
 void main()
 {
-color = vec4(1.0f, 0.0f, 0.0f, 1.0f);
+    color = vec4(vertexColor, 1.0f);  // Use interpolated vertex color, set alpha to 1.0
 }
