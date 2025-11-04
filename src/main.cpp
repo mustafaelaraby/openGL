@@ -40,6 +40,7 @@ GLuint ibo = 0;
 GLuint gGraphicsPipelineShaderProgram = 0;
 
 float g_uOffset = 0.0f;
+float g_uRotate = 0.0f;
 
 
 static void ClearAllErrors();
@@ -275,6 +276,18 @@ void Input()
         g_uOffset -= 0.001f;
         std::cout << "Offset: " << g_uOffset << std::endl;
     }
+    if (state[SDL_SCANCODE_LEFT])
+    {
+        g_uRotate -= 0.01f;
+        std::cout << "Offset: " << g_uRotate << std::endl;
+    }
+
+    if (state[SDL_SCANCODE_RIGHT])
+    {
+        g_uRotate += 0.01f;
+        std::cout << "Offset: " << g_uRotate << std::endl;
+    }
+    
 
 }
 
@@ -288,13 +301,16 @@ void PreDraw()
     glUseProgram(gGraphicsPipelineShaderProgram);
 
     // create model matrix
-    glm::mat4 translate = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, g_uOffset));
+    glm::mat4 model = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, g_uOffset));
+
+    // rotate
+    model = glm::rotate(model, glm::radians(g_uRotate), glm::vec3(0.0f, 1.0f, 0.0f));
 
     // Update uniform
     GLint uModelMatrixLocation = glGetUniformLocation(gGraphicsPipelineShaderProgram, "uModelMatrix");
     if(uModelMatrixLocation >= 0)
     {
-        glUniformMatrix4fv(uModelMatrixLocation, 1, GL_FALSE, &translate[0][0]);
+        glUniformMatrix4fv(uModelMatrixLocation, 1, GL_FALSE, &model[0][0]);
     }
     else
     {
