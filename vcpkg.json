@@ -1,8 +1,9 @@
 {
   "dependencies": [
     "fmt",
+    "glad",
+    "glm",
     "opengl",
-    "sdl2",
-    "glad"
+    "sdl2"
   ]
 }

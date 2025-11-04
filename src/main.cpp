@@ -1,9 +1,23 @@
-#include <SDL2/SDL.h>
-#include <iostream>
-#include <glad/glad.h>
 #include <vector>
 #include <string>
 #include <fstream>
+#include <iostream>
+
+
+#include <SDL2/SDL.h>
+#include <glad/glad.h>
+#define GLM_ENABLE_EXPERIMENTAL   // <--- ADD THIS LINE FIRST
+
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/ext/matrix_clip_space.hpp>
+#include <glm/ext/scalar_constants.hpp>
+#include <glm/gtx/string_cast.hpp>  // Now safe to include
+
+
+
 
 // Global Variables
 int gScreenWidth = 640;
@@ -25,6 +39,8 @@ GLuint ibo = 0;
 // Shader Program
 GLuint gGraphicsPipelineShaderProgram = 0;
 
+float g_uOffset = 0.0f;
+
 
 static void ClearAllErrors();
 static bool GLCheckErrorStatus(const char *function, const char *file, int line);
@@ -43,6 +59,7 @@ void CleanupProgram();
 
 int main(int argc, char *argv[])
 {
+
     InitializeProgram();
     VertexSpecification();
     CreateGraphicsPipeline();
@@ -244,6 +261,20 @@ void Input()
             gQuit = true;
         }
     }
+
+    // retrieve Keyboard state
+    const Uint8* state = SDL_GetKeyboardState(NULL);
+    if(state[SDL_SCANCODE_UP])
+    {
+        g_uOffset += 0.001f;
+        std::cout << "g_uOffset: " << g_uOffset << std::endl;
+    }
+
+    if(state[SDL_SCANCODE_DOWN])
+    {
+        g_uOffset -= 0.001f;
+        std::cout << "g_uOffset: " << g_uOffset << std::endl;
+    }
 }
 
 void PreDraw()
@@ -254,6 +285,17 @@ void PreDraw()
     glClearColor(1.0f, 1.0f, 0.0f, 0.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glUseProgram(gGraphicsPipelineShaderProgram);
+
+    // Update uniform
+    GLint uOffsetLocation = glGetUniformLocation(gGraphicsPipelineShaderProgram, "uOffset");
+    if(uOffsetLocation >= 0)
+    {
+        glUniform1f(uOffsetLocation, g_uOffset);
+    }
+    else
+    {
+        std::cout << "Could not find uniform location for 'uOffset'" << std::endl;
+    }
 }
 
 void Draw()
