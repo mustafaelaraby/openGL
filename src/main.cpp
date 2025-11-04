@@ -264,17 +264,18 @@ void Input()
 
     // retrieve Keyboard state
     const Uint8* state = SDL_GetKeyboardState(NULL);
-    if(state[SDL_SCANCODE_UP])
+    if (state[SDL_SCANCODE_UP])
     {
-        g_uOffset += 0.001f;
-        std::cout << "g_uOffset: " << g_uOffset << std::endl;
+        g_uOffset += 0.0001f;
+        std::cout << "Offset: " << g_uOffset << std::endl;
     }
 
-    if(state[SDL_SCANCODE_DOWN])
+    if (state[SDL_SCANCODE_DOWN])
     {
-        g_uOffset -= 0.001f;
-        std::cout << "g_uOffset: " << g_uOffset << std::endl;
+        g_uOffset -= 0.0001f;
+        std::cout << "Offset: " << g_uOffset << std::endl;
     }
+
 }
 
 void PreDraw()
@@ -286,15 +287,20 @@ void PreDraw()
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glUseProgram(gGraphicsPipelineShaderProgram);
 
+    // create model matrix
+
+    glm::mat4 translate = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, g_uOffset, 0.0f));
+
     // Update uniform
-    GLint uOffsetLocation = glGetUniformLocation(gGraphicsPipelineShaderProgram, "uOffset");
-    if(uOffsetLocation >= 0)
+    GLint uModelMatrixLocation = glGetUniformLocation(gGraphicsPipelineShaderProgram, "uModelMatrix");
+    if(uModelMatrixLocation >= 0)
     {
-        glUniform1f(uOffsetLocation, g_uOffset);
+        glUniformMatrix4fv(uModelMatrixLocation, 1, GL_FALSE, &translate[0][0]);
     }
     else
     {
-        std::cout << "Could not find uniform location for 'uOffset'" << std::endl;
+        std::cout << "Could not find uniform location for 'uModelMatrix'" << std::endl;
+        exit(EXIT_FAILURE);
     }
 }
 
