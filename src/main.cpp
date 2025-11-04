@@ -266,13 +266,13 @@ void Input()
     const Uint8* state = SDL_GetKeyboardState(NULL);
     if (state[SDL_SCANCODE_UP])
     {
-        g_uOffset += 0.0001f;
+        g_uOffset += 0.001f;
         std::cout << "Offset: " << g_uOffset << std::endl;
     }
 
     if (state[SDL_SCANCODE_DOWN])
     {
-        g_uOffset -= 0.0001f;
+        g_uOffset -= 0.001f;
         std::cout << "Offset: " << g_uOffset << std::endl;
     }
 
@@ -288,8 +288,7 @@ void PreDraw()
     glUseProgram(gGraphicsPipelineShaderProgram);
 
     // create model matrix
-
-    glm::mat4 translate = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, g_uOffset, 0.0f));
+    glm::mat4 translate = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, g_uOffset));
 
     // Update uniform
     GLint uModelMatrixLocation = glGetUniformLocation(gGraphicsPipelineShaderProgram, "uModelMatrix");
@@ -300,6 +299,24 @@ void PreDraw()
     else
     {
         std::cout << "Could not find uniform location for 'uModelMatrix'" << std::endl;
+        exit(EXIT_FAILURE);
+    }
+
+    // create perspective projection matrix
+    glm::mat4 perspective = glm::perspective(glm::radians(45.0f),
+                                             static_cast<float>(gScreenWidth) / static_cast<float>(gScreenHeight),
+                                             0.1f,
+                                             10.0f);
+
+    // Update uniform
+    GLint uProjectionMatrixLocation = glGetUniformLocation(gGraphicsPipelineShaderProgram, "uProjectionMatrix");
+    if(uProjectionMatrixLocation >= 0)
+    {
+        glUniformMatrix4fv(uProjectionMatrixLocation, 1, GL_FALSE, &perspective[0][0]);
+    }
+    else
+    {
+        std::cout << "Could not find uniform location for 'uProjectionMatrix'" << std::endl;
         exit(EXIT_FAILURE);
     }
 }
